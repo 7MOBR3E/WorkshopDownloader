@@ -165,6 +165,7 @@ fun Screen() {
             )
             Text(m.title, style = MaterialTheme.typography.headlineSmall)
             m.info.forEach { (label, value) -> Text("$label: $value") }
+            DownloadSection(m)
             Text(m.description)
         }
     }
