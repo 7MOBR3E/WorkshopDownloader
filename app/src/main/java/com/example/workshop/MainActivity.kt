@@ -10,9 +10,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,10 +62,11 @@ suspend fun loadMod(id: String): Mod = withContext(Dispatchers.IO) {
     if (d.optInt("result") != 1) error("Mod not found, private or removed")
 
     val appId = d.optString("consumer_app_id")
-    val game = runCatching {
-        JSONObject(request("https://store.steampowered.com/api/appdetails?appids=$appId&filters=basic"))
-            .getJSONObject(appId).getJSONObject("data").getString("name")
-    }.getOrDefault("App $appId")
+    val game = when (appId) {
+        "1281930" -> "tModLoader (Terraria)"
+        "105600" -> "Terraria"
+        else -> "App $appId"
+    }
 
     fun date(key: String) =
         DateFormat.getDateInstance().format(Date(d.optLong(key) * 1000))
@@ -80,9 +83,7 @@ suspend fun loadMod(id: String): Mod = withContext(Dispatchers.IO) {
             "Updated" to date("time_updated"),
             "Subscribers" to d.optString("subscriptions"),
             "Favorites" to d.optString("favorited"),
-            "Views" to d.optString("views"),
-            "Direct download" to
-                if (d.optString("file_url").isNotEmpty()) "Available" else "Not available"
+            "Views" to d.optString("views")
         )
     )
 }
@@ -91,7 +92,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+            val colors = if (isSystemInDarkTheme()) {
+                darkColorScheme(primary = Color(0xFF64B5F6), onPrimary = Color(0xFF00274D))
+            } else {
+                lightColorScheme(primary = Color(0xFF1565C0), onPrimary = Color.White)
+            }
             MaterialTheme(colorScheme = colors) {
                 Surface(Modifier.fillMaxSize()) { Screen() }
             }
@@ -108,12 +113,17 @@ fun Screen() {
     val scope = rememberCoroutineScope()
 
     Column(
-        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.safeDrawingPadding().fillMaxSize()
+            .verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(
+            12.dp, if (mod == null) Alignment.CenterVertically else Alignment.Top
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         OutlinedTextField(
             input, { input = it },
             label = { Text("Workshop URL or ID") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         Button(enabled = !loading, onClick = {
@@ -138,7 +148,21 @@ fun Screen() {
         if (loading) CircularProgressIndicator()
         if (message.isNotEmpty()) Text(message)
         mod?.let { m ->
-            AsyncImage(m.image, m.title, Modifier.fillMaxWidth())
+            SubcomposeAsyncImage(
+                model = m.image,
+                contentDescription = m.title,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                loading = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                },
+                error = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Image failed to load")
+                    }
+                }
+            )
             Text(m.title, style = MaterialTheme.typography.headlineSmall)
             m.info.forEach { (label, value) -> Text("$label: $value") }
             Text(m.description)
