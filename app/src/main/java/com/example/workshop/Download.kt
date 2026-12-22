@@ -73,7 +73,7 @@ suspend fun downloadMod(
         gotLicenses.countDown()
     }
 
-    @Volatile var running = true
+    var running = true
     var downloader: DepotDownloader? = null
     try {
         onStatus("Connecting to Steam...")
