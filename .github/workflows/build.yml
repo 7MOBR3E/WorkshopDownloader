@@ -5,6 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: List files
+        run: find . -path ./.git -prune -o -type f -print | sed 's/.*/[&]/' | cat -A
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
