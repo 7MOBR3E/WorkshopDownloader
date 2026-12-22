@@ -123,7 +123,7 @@ suspend fun downloadMod(
                 val v = it.parentFile!!.name.split('.').mapNotNull(String::toIntOrNull)
                 v.getOrElse(0) { 0 } * 100 + v.getOrElse(1) { 0 }
             } ?: error("No .tmod file was downloaded")
-        saveToDownloads(context, file)
+        saveToDownloads(context, zipItem(dir, file))
     } finally {
         running = false
         runCatching { downloader?.close() }
