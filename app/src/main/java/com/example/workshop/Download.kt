@@ -182,3 +182,20 @@ fun DownloadSection(mod: Mod) {
     }
     if (status.isNotEmpty()) Text(status)
 }
+
+private fun zipItem(dir: File, mod: File): File {
+    val parent = mod.parentFile!!
+    val root = if (parent.name.matches(Regex("\\d+\\.\\d+"))) parent.parentFile!! else parent
+    val zip = File(dir.parentFile, mod.nameWithoutExtension + ".zip")
+    java.util.zip.ZipOutputStream(zip.outputStream()).use { out ->
+        root.walkTopDown()
+            .onEnter { !it.name.startsWith(".") }
+            .filter { it.isFile }
+            .forEach { f ->
+                out.putNextEntry(java.util.zip.ZipEntry(f.relativeTo(root).invariantSeparatorsPath))
+                f.inputStream().use { it.copyTo(out) }
+                out.closeEntry()
+            }
+    }
+    return zip
+}
