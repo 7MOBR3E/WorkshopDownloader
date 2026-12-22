@@ -1,0 +1,18 @@
+name: Inspect
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/inspect.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Show API
+        run: |
+          J=javasteam-depotdownloader-1.8.0.jar
+          curl -sSfLO https://repo1.maven.org/maven2/in/dragonbra/javasteam-depotdownloader/1.8.0/$J
+          unzip -Z1 $J | grep -E '(DepotDownloader|IDownloadListener|PubFileItem|DownloadItem)\.class$' | sed 's/\.class$//' | xargs javap -cp $J
